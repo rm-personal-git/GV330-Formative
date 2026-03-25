@@ -6,17 +6,204 @@ always_allow_html: true
 output: 
   bookdown::pdf_document2:
     toc: false
+    number_sections: false
+    
+colorlinks: true
+linkcolor: blue
+urlcolor: blue
+
+header-includes:
+  - \setlength{\parindent}{2em}
+  - \setlength{\parskip}{0pt}
 ---
+
+\begin{center}
+
+\underline{\href{https://github.com/rm-personal-git/GV330-Formative.git}{Link to public repo}}
+
+\end{center}
+
+# Part 1
+The paper by Carlitz and McLellan (2020) is aimed at providing a framework for researchers in political science to leverage the use of theories within political science to detect data manipulation from autocratic regimes. Whilst prior methods were context non-specific e.g. Benford's law, which only considers the distribution of digits in data, the framework provided by the authors - that researchers systematically ask questions about data 'initialization', 'production', and 'dissemination' alongside political incentives, allows for the detection of more subtle manipulation.
+  
+In addition to their proposal, the authors employ the framework on administrative data from Tanzania, about local government revenues as a proxy measure for 'local government performance': more revenue -> better performance, with the reasoning that greater revenue for a local government allows for greater spending on public goods, which the authors confirm when regressing revenue figures on school testing scores and student pass rates. 
+  
+The authors have access to both data released by the national government, as well as internal data produced by the respective local governments. Using their framework, they predict that the CCM party will report that local governments controlled by themselves collect more revenue than they actually do and that opposition localities collect less, as a signal of good CCM governance. To do so, they compare the difference between internal/public revenue figures (dependent) against independent variables measuring opposition control. Overall they find that data manipulation systematically favours the CCM, as they often over-report revenue figures more substantially compared to opposition controlled governments, to better represent CCM governance. They come to this conclusion by plotting the difference in revenue figures, as well as regressing revenue figures on the partisan characteristics of local governments. 
+  
+The authors also demonstrate that if a researcher was to rely on the publicly available data, they would be mislead into thinking that there was no significant relationship between local government partisanship and revenue collection. The authors are able to clearly demonstrate that this kind of data manipulation, which they identified and tested within their framework, can be harmful to scientific inference, showing the value of their domain-specific framework compared to context-independent traditional methods of detection.
+
+# Part 2
+
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE, linewidth=60)
 options(scipen=999)
 
-# Libraries
+
+
+# Libraries - not auto-installed/version controlled since hand-in is .pdf only
 library(readr)
 library(tidyverse)
 library(ggplot2)
+library(stargazer)
+
+# wd setup
+rel_root <- dirname(rstudioapi::getActiveDocumentContext()$path)
+setwd(rel_root)
+knitr::opts_knit$set(root.dir = rel_root)
+rm(rel_root) # Decluttering
+```
+
+```{r data_setup_original, eval=FALSE}
+# --- AUTHOR'S CODE (does not run) ---
+setwd("")
+
+tax <- read_csv("clean_data.csv")
+
+
+col <- c("0" = "#bdbdbd", "1" = "#636363")
+tax$district <- factor(tax$district, levels = tax$district[order(-tax$diff)])
+tax$diff_bil <- tax$diff / 1000000000
+tax__ <- tax[tax$district != "Kinondoni MC", ]
+```
+
+```{r data_setup_replicated}
+# --- MY CODE ---
+tax_df <- read_csv('dataverse_files/clean_data.csv') %>%
+  select(-X1) # readr artifact
+
+# The rest of the author's code should have been labeled as being part of Figure A1
+```
+
+```{r figure1_original, eval=FALSE}
+col <- c("0" = "#bdbdbd", "1" = "#636363")
+tax$district <- factor(tax$district, levels = tax$district[order(-tax$diff)])
+tax$diff_bil <- tax$diff / 1000000000
+tax__ <- tax[tax$district != "Kinondoni MC", ]
+
+#Figure A1
+
+diff_plot_full <- ggplot(tax, aes(x = district, y = diff_bil, fill = as.factor(tax$CCMcontrol))) + geom_bar(width = 1, stat = "identity") + 
+  labs(x = "", y = "Difference in Total Taxes (billion TZS)") + theme_bw() +
+   theme(panel.border = element_blank(), panel.grid.major = element_blank(),
+         panel.grid.minor = element_blank(), 
+         legend.position = c(0.1,0.1)) +  theme(axis.text.x=element_blank(),
+                                           axis.ticks.x=element_blank()) + scale_fill_manual(values = col, name="LGA Control",
+                                                                                    labels=c("Opposition", "Incumbent")) 
+
+# Figure 1
+
+diff_plot_ex_KMC <- ggplot(tax__, aes(x = district, y = diff_bil, fill = as.factor(tax__$CCMcontrol))) + geom_bar(width = 1, stat = "identity") + 
+  labs(x = "", y = "Difference in Total Taxes (billion TZS)") + theme_bw() +
+  theme(panel.border = element_blank(), panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(), 
+        legend.position = c(0.1,0.1)) +  theme(axis.text.x=element_blank(),
+                                               axis.ticks.x=element_blank()) + scale_fill_manual(values = col, name="LGA Control",
+                                                                                                 labels=c("Opposition", "Incumbent")) 
+```
+
+
+```{r figure1_replicated}
+# --- MY CODE ---
+fig1_data <- tax_df %>%
+  select(district, diff, CCMcontrol)
+fig1_data$district <- as.factor(fig1_data$district)
+fig1_data$diff_in_bill <- fig1_data$diff / 1000000000
+
+# Figure 1 function - since the authors create two variations
+fig1_func <- function(data){
+  fig1 <- ggplot(data, aes(x=reorder(district, -diff_in_bill),
+                           y=diff_in_bill,
+                           fill=as.factor(CCMcontrol))) +
+  geom_bar(width=2, stat='identity') +
+  labs(y='Difference in total taxes (billion TZS)',
+       x=NULL,
+       title='Figure 1 - Replicated',
+       fill='CCM Control') +
+  theme(axis.text.x=element_blank(),
+        axis.ticks.x=element_blank())
+  return(fig1)
+}
+
+fig1_full <- fig1_func(fig1_data)
+
+fig1_data <- fig1_data %>%
+  filter(district != 'Kinondoni MC')
+
+fig1_partial <- fig1_func(fig1_data) + # This is the figure included in the paper
+  labs(caption='Excluding Kinondoni MC')
+
+rm(list=c('fig1_data', 'fig1_func'))
+```
+
+```{r, table2_original, eval=FALSE}
+# --- AUTHOR'S CODE ---
+# Table 2 
+
+reg_j <- lm(log(tax_tamisemi_pc) ~ CCMcontrol + Total2016 + type + as.factor(Region), data = tax)
+reg_j_ <- lm(log(tax_open_pc) ~ CCMcontrol + Total2016 + type + as.factor(Region), data = tax)
+
+
+reg_l <- lm(log(tax_tamisemi_pc) ~ opp_share + Total2016 + type + as.factor(Region), data = tax)
+reg_l_ <- lm(log(tax_open_pc) ~ opp_share + Total2016 + type + as.factor(Region), data = tax)
+
+
+stargazer(reg_j, reg_l, reg_j_, reg_l_, keep = c("CCMcontrol", "opp_share"), covariate.labels = c("CCM majority", "Share of opp councilors"), 
+          dep.var.labels = c("log(Per Capita Tax) - internal", "log(Per Capita Tax) - public"), out = ".html")
+```
+
+```{r stargazer_tex_func}
+create_table_tex <- function(in_tex, caption){
+  out_tex <- paste0(
+    '\\begin{table}[ht]\n',
+    '\\centering\n',
+    '\\resizebox{\\textwidth}{!}{%\n',
+    paste(in_tex, collapse='\n'),
+    '\n',
+    '}\n', # End \\resizebox
+    paste0('\\caption{', caption, '}\n'),
+    '\\end{table}\n'
+  )
+}
 
 ```
 
+
+```{r table2_replicated}
+# --- MY CODE ---
+table2_data <- tax_df %>%
+  select(tax_tamisemi_pc,
+         tax_open_pc,
+         CCMcontrol,
+         opp_share,
+         Total2016,
+         type,
+         Region)
+
+# Models are named as they appear in table 2 in the paper
+model1 <- lm(log(tax_tamisemi_pc) ~ CCMcontrol + Total2016 + type + as.factor(Region),
+             data=table2_data)
+model2 <- lm(log(tax_tamisemi_pc) ~ opp_share + Total2016 + type + as.factor(Region),
+             data = table2_data)
+
+model3 <- lm(log(tax_open_pc) ~ CCMcontrol + Total2016 + type + as.factor(Region),
+             data = table2_data)
+model4 <- lm(log(tax_open_pc) ~ opp_share + Total2016 + type + as.factor(Region),
+             data = table2_data)
+
+# Recreating the table
+table2_tex <- capture.output(stargazer(model1, model2, model3, model4,
+                        keep = c("CCMcontrol", "opp_share"),
+                        covariate.labels = c("CCM majority", "Share of opp councilors"),
+                        dep.var.labels = c("Internal",
+                                           "Public"),
+                        float=FALSE, # For use w/ my custom function
+                        out = ".tex"
+                        ))
+```
+
+```{r render_table2, results='asis'}
+full_tex <- create_table_tex(table2_tex, 'Table 2 Replication')
+cat(full_tex)
+```
 
