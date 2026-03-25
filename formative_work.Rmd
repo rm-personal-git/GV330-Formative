@@ -1,7 +1,7 @@
 ---
 title: "Formative Assignment"
 date:  "`r format(Sys.time(), '%a/%d/%b')`"
-author: "Student ID: 202327551; Candidate ID: 63893"
+author: "Student ID: 202327551"
 always_allow_html: true
 output: 
   bookdown::pdf_document2:
@@ -32,18 +32,17 @@ The authors have access to both data released by the national government, as wel
   
 The authors also demonstrate that if a researcher was to rely on the publicly available data, they would be mislead into thinking that there was no significant relationship between local government partisanship and revenue collection. The authors are able to clearly demonstrate that this kind of data manipulation, which they identified and tested within their framework, can be harmful to scientific inference, showing the value of their domain-specific framework compared to context-independent traditional methods of detection.
 
-# Part 2
-
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE, linewidth=60)
+
+# --- CHUNK 1: SETUP ---
+
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE, linewidth=100)
 options(scipen=999)
-
-
 
 # Libraries - not auto-installed/version controlled since hand-in is .pdf only
 library(readr)
-library(tidyverse)
+library(dplyr)
 library(ggplot2)
 library(stargazer)
 
@@ -55,27 +54,27 @@ rm(rel_root) # Decluttering
 ```
 
 ```{r data_setup_original, eval=FALSE}
-# --- AUTHOR'S CODE (does not run) ---
+
+# --- CHUNK 2: AUTHOR'S CODE; IMPORTS---
+
 setwd("")
 
 tax <- read_csv("clean_data.csv")
-
-
-col <- c("0" = "#bdbdbd", "1" = "#636363")
-tax$district <- factor(tax$district, levels = tax$district[order(-tax$diff)])
-tax$diff_bil <- tax$diff / 1000000000
-tax__ <- tax[tax$district != "Kinondoni MC", ]
 ```
 
 ```{r data_setup_replicated}
-# --- MY CODE ---
+
+# --- CHUNK3: MY CODE; IMPORTS---
+
 tax_df <- read_csv('dataverse_files/clean_data.csv') %>%
   select(-X1) # readr artifact
-
-# The rest of the author's code should have been labeled as being part of Figure A1
+pri_qual_df <- read_csv('dataverse_files/primary_qual_clean.csv')
 ```
 
 ```{r figure1_original, eval=FALSE}
+
+# --- CHUNK 4: AUTHOR'S CODE; FIGURE 1 ---
+
 col <- c("0" = "#bdbdbd", "1" = "#636363")
 tax$district <- factor(tax$district, levels = tax$district[order(-tax$diff)])
 tax$diff_bil <- tax$diff / 1000000000
@@ -104,18 +103,20 @@ diff_plot_ex_KMC <- ggplot(tax__, aes(x = district, y = diff_bil, fill = as.fact
 
 
 ```{r figure1_replicated}
-# --- MY CODE ---
+
+# --- CHUNK 5: MY CODE; FIGURE 1 REPLICATION ---
+
 fig1_data <- tax_df %>%
-  select(district, diff, CCMcontrol)
-fig1_data$district <- as.factor(fig1_data$district)
-fig1_data$diff_in_bill <- fig1_data$diff / 1000000000
+  select(district, diff, CCMcontrol) %>%
+  mutate(district = as.factor(district)) %>%
+  mutate(diff_in_bill = diff / 1000000000)
 
 # Figure 1 function - since the authors create two variations
 fig1_func <- function(data){
   fig1 <- ggplot(data, aes(x=reorder(district, -diff_in_bill),
                            y=diff_in_bill,
                            fill=as.factor(CCMcontrol))) +
-  geom_bar(width=2, stat='identity') +
+  geom_bar(width=1, stat='identity') +
   labs(y='Difference in total taxes (billion TZS)',
        x=NULL,
        title='Figure 1 - Replicated',
@@ -125,7 +126,7 @@ fig1_func <- function(data){
   return(fig1)
 }
 
-fig1_full <- fig1_func(fig1_data)
+fig1_full <- fig1_func(fig1_data) # This is figure A1 from the appendix
 
 fig1_data <- fig1_data %>%
   filter(district != 'Kinondoni MC')
@@ -137,7 +138,8 @@ rm(list=c('fig1_data', 'fig1_func'))
 ```
 
 ```{r, table2_original, eval=FALSE}
-# --- AUTHOR'S CODE ---
+
+# --- CHUNK 6: AUTHOR'S CODE; TABLE 2 ---
 # Table 2 
 
 reg_j <- lm(log(tax_tamisemi_pc) ~ CCMcontrol + Total2016 + type + as.factor(Region), data = tax)
@@ -153,6 +155,10 @@ stargazer(reg_j, reg_l, reg_j_, reg_l_, keep = c("CCMcontrol", "opp_share"), cov
 ```
 
 ```{r stargazer_tex_func}
+
+# --- CHUNK 7: MY CODE; TABLE RENDERING UTILITY ---
+
+# For easy knitting to pdf. 
 create_table_tex <- function(in_tex, caption){
   out_tex <- paste0(
     '\\begin{table}[ht]\n',
@@ -160,17 +166,20 @@ create_table_tex <- function(in_tex, caption){
     '\\resizebox{\\textwidth}{!}{%\n',
     paste(in_tex, collapse='\n'),
     '\n',
-    '}\n', # End \\resizebox
+    '}\n', # Ends \\resizebox
     paste0('\\caption{', caption, '}\n'),
     '\\end{table}\n'
   )
+  return(out_tex)
 }
 
 ```
 
 
 ```{r table2_replicated}
-# --- MY CODE ---
+
+# --- CHUNK8: MY CODE; TABLE 2 REPLICATION ---
+
 table2_data <- tax_df %>%
   select(tax_tamisemi_pc,
          tax_open_pc,
@@ -178,32 +187,139 @@ table2_data <- tax_df %>%
          opp_share,
          Total2016,
          type,
-         Region)
+         Region) %>%
+  mutate(Region = as.factor(Region))
 
 # Models are named as they appear in table 2 in the paper
-model1 <- lm(log(tax_tamisemi_pc) ~ CCMcontrol + Total2016 + type + as.factor(Region),
+model1 <- lm(log(tax_tamisemi_pc) ~ CCMcontrol + Total2016 + type + Region,
              data=table2_data)
-model2 <- lm(log(tax_tamisemi_pc) ~ opp_share + Total2016 + type + as.factor(Region),
+model2 <- lm(log(tax_tamisemi_pc) ~ opp_share + Total2016 + type + Region,
              data = table2_data)
 
-model3 <- lm(log(tax_open_pc) ~ CCMcontrol + Total2016 + type + as.factor(Region),
+model3 <- lm(log(tax_open_pc) ~ CCMcontrol + Total2016 + type + Region,
              data = table2_data)
-model4 <- lm(log(tax_open_pc) ~ opp_share + Total2016 + type + as.factor(Region),
+model4 <- lm(log(tax_open_pc) ~ opp_share + Total2016 + type + Region,
              data = table2_data)
 
 # Recreating the table
 table2_tex <- capture.output(stargazer(model1, model2, model3, model4,
-                        keep = c("CCMcontrol", "opp_share"),
-                        covariate.labels = c("CCM majority", "Share of opp councilors"),
-                        dep.var.labels = c("Internal",
-                                           "Public"),
-                        float=FALSE, # For use w/ my custom function
-                        out = ".tex"
-                        ))
+                                        keep = c("CCMcontrol", "opp_share"),
+                                        covariate.labels = c("CCM majority",
+                                                             "Share of opp councilors"),
+                                        dep.var.labels = c("Internal",
+                                                           "Public"),
+                                        float=FALSE, # Stops stargazer from using \table{}
+                                        out = ".tex"
+                                        ))
+
+rm(list=c('model1', 'model2', 'model3', 'model4', 'table2_data'))
 ```
 
-```{r render_table2, results='asis'}
-full_tex <- create_table_tex(table2_tex, 'Table 2 Replication')
-cat(full_tex)
+```{r table3_original, eval=FALSE}
+
+# --- CHUNK 9: AUTHOR'S CODE; TABLE 3 ---
+# Table 3 
+
+pri_qual <- read.csv("primary_qual_clean.csv")
+tax_ <- left_join(tax, pri_qual, by = "district")
+
+tax_$tax_tamisemi_pc_th <- tax_$tax_tamisemi_pc/1000
+tax_$tax_open_pc_th <- tax_$tax_open_pc/1000
+
+
+qual_reg_1 <- lm(marks ~ tax_tamisemi_pc_th + type + Region + Total2016   + yrs_ed  + CCMcontrol, data = tax_)
+qual_reg_2 <- lm(marks ~ tax_open_pc_th + type + Region + Total2016 +  yrs_ed  + CCMcontrol, data = tax_)
+qual_reg_3 <- lm(pass_rate ~ tax_tamisemi_pc_th + type + Region + Total2016 + yrs_ed  + CCMcontrol, data = tax_)
+qual_reg_4 <- lm(pass_rate ~ tax_open_pc_th + type + Region + Total2016 +  yrs_ed  + CCMcontrol, data = tax_)
+
+stargazer(qual_reg_1, qual_reg_2, qual_reg_3, qual_reg_4, keep = c("tax_tamisemi_pc", "tax_open_pc"), dep.var.labels = c("Test scores", "Pass rate"), 
+          covariate.labels = c("Per capita tax (internal)", "Per capita tax (public)"), digits = 4, out = ".html")
+```
+
+```{r table3_replicated}
+
+# --- CHUNK 10: MY CODE; TABLE 3 REPLICATION ---
+
+table3_data <- left_join(tax_df, pri_qual_df, by='district') %>%
+  select(tax_tamisemi_pc,
+         tax_open_pc,
+         marks,
+         pass_rate,
+         type,
+         Region,
+         Total2016,
+         yrs_ed,
+         CCMcontrol
+         ) %>%
+  mutate(tax_tamisemi_pc_in_thou = tax_tamisemi_pc / 1000) %>%
+  mutate(tax_open_pc_in_thou = tax_open_pc / 1000)
+
+# Like above - models are named as they appear in the paper
+model1 <- lm(marks ~ tax_tamisemi_pc_in_thou+type+Region+Total2016+yrs_ed+CCMcontrol,
+             data = table3_data)
+model2 <- lm(marks ~ tax_open_pc_in_thou+type+Region+Total2016+yrs_ed+CCMcontrol,
+             data = table3_data)
+
+model3 <- lm(pass_rate ~ tax_tamisemi_pc_in_thou+type+Region+Total2016+yrs_ed+CCMcontrol,
+             data = table3_data)
+model4 <- lm(pass_rate ~ tax_open_pc_in_thou+type+Region+Total2016+yrs_ed+CCMcontrol,
+             data = table3_data)
+
+# Recreating the table
+table3_tex <- capture.output(stargazer(model1, model2, model3, model4,
+                                       keep = c("tax_tamisemi_pc", "tax_open_pc"),
+                                       dep.var.labels = c("Test scores", "Pass rate"),
+                                       covariate.labels = c("Per capita tax (internal)",
+                                                            "Per capita tax (public)"),
+                                       float=FALSE,
+                                       out='.tex'
+                                       ))
+rm(list=c('model1', 'model2', 'model3', 'model4', 'table3_data'))
+```
+
+# Part 2
+Placeholder text
+
+# Part 3
+The replication files included are two .csv files, one .R script file and one (fairly sparse) "read.me.txt"[sic]. At the very least, the most important file missing is a codebook for the 43 variables - whilst some variables were self-explanatory and others can be inferred by reading the paper, many are unclear (this made part 2 harder to consider). 
+
+On the code itself, the author's .R script lacks many features of good-quality, readable code. When rewriting the code for the figures/tables included, I started by creating a new instance of the data which only included what was required for each task within each R chunk. This allows us to easily modify the data as well as view it in RStudio without the fear of editing the original data itself, keeping the data sanitised. Second, I tried to use dplyr pipelines as much as possible, to keep the code easier to read for others - whilst the authors had tidyverse and dplyr as dependencies, they often used harder to read base R functions, which inflate the line count, making the code a dense forest of text.
+  
+In addition, I changed variable names where possible to make them easier to understand - for example in chunk 5 I use `diff_in_bill` instead of `diff_bill` to make it clearer that "bill" refers to a unit (billions). Likewise I rename the `lm` models as they appear in the actual tables, instead of undecipherable names such as `reg_j_`. The authors often create confusing/meaningless variable names e.g. `col` meaning "colour", instead of the more intuitive "column" (chunk 4).
+
+Whilst I only replicated the figures/tables within the paper itself (excluding table 1, since it is essentially a `head()` call on an orderded dataframe), if I intended to replicate more variations of each table/the figures, I would have used functional programming more. In this .Rmd, I only created two functions - one for creating the figure 1 variations, which is just a `ggplot()` call, and another for cleanly rendering my replicated tables within the knitted pdf; this is just a `paste0()` call with additional LaTeX. Looking at the author's .R script, however, it would have been beneficial for them to wrap common figure/table creations in functions to declutter the code and make it easier to read.
+
+If I was creating my own replication files for this project, I also would have written the files in .Rmd and seperated the figures/tables included in the paper and those included in the appendix for clarity. 
+
+On package dependencies, whilst I have not done so for this .Rmd file, I would have automated a package installer/version checker, as well as reduced the number of package dependencies (why is dplyr loaded seperately from tidyverse?).
+
+One final nitpick would be that the authors should have the dataverse download setup as a folder and for the .R script to use relative file paths, to make the ease of installation and execution easier, but most researchers are familiar with `setwd()` so this is a minor issue. Having the download as a folder however prevent any issues with filesystem dependencies.
+
+# Final Notes
+Below are the replicated figures using my code, as well as my own code and the author's code for the same figures. For access to the .Rmd file, a link to the GitHub repo is on page 1, underneath the headings.
+
+\newpage
+
+# Replicated Figures
+```{r figure1_display, appendix=FALSE}
+# Displaying replicated fig1
+fig1_partial
+```
+
+
+```{r rendering_tables, results='asis', purl=FALSE}
+# Displaying replicated tables2/3
+render_tex_table2 <- create_table_tex(table2_tex, 'Table 2 Replication')
+render_tex_table3 <- create_table_tex(table3_tex, 'Table 3 Replication')
+
+cat(render_tex_table2)
+cat(render_tex_table3)
+```
+
+
+\newpage
+
+# Code Appendix
+```{r code appendix, ref.label=knitr::all_labels(), echo=TRUE, eval=FALSE}
 ```
 
