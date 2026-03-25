@@ -1,0 +1,3 @@
+The R code provided generates all figures and tables presented in the paper using the two datasets included. 
+The relevant code for each one is clearly indicated. The preamble includes all packages required to 
+run the code and the reader must simply set their own working directory.
