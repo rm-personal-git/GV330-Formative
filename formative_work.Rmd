@@ -32,6 +32,12 @@ The authors have access to both data released by the national government, as wel
   
 The authors also demonstrate that if a researcher was to rely on the publicly available data, they would be mislead into thinking that there was no significant relationship between local government partisanship and revenue collection. The authors are able to clearly demonstrate that this kind of data manipulation, which they identified and tested within their framework, can be harmful to scientific inference, showing the value of their domain-specific framework compared to context-independent traditional methods of detection.
 
+# Part 2
+1. On the presentation of the figures and tables, I believe that they should have been more complete, as it is not clear within the text that figure 1 excludes the Kinondoni MC local government, an outlier with a difference in billions of -38.21375 which would stretch the y axis from the -10 in the paper, to -40. The authors also do not detail the model specifications for tables 2 and 3 in the text or in the notes beyond regressing on the revenue data and respective dependent variables.
+
+2. Whilst the paper is a research note mostly aimed at providing a description of the framework for discovering, it would be interesting to make more predictions about what the Tanzanian regime would do if it were manipulating data, to test them and further demonstrate the usefulness of the framework. For example, we might expect that in local governments where electoral competition is higher that the difference in public/internal is the lowest, since the regime would be more incentivised to do public spending to capture power in these marginal areas. This prediction is in a similar vein to the idea in note 17 - that over-reporting in public can be harmful to the regime if it may lead to an increased demand for actual expenditure. Relying on public voting data could be difficult, however if it is unreliable. An alternative measure of electoral competition could be the size of an opposition majority - we would expect +1 governments to have the lowest differences. This is already measured in the `tax` dataframe under the `opp` column (I think?). This hypothesis relies on the assumption that the dispersion of funds to local governments by the national government comprises enough of local budgets to incentivise the national gov to favour some areas over others.
+
+3. A good robustness check for the predictions made in table 3 would be to look at alternative measures of government performance. Whilst primary education performance (in average marks/pass rate) is a reasonable proxy measure for local government performance, it would make the author's claims that (tax revenue -> performance) stronger if the trends were robust to other measures. For example, local governments in Tanzania are also responsible for operating primary healthcare centres. If data could be collected about patient outcomes, the general quality of healthcare centres, the number of centres or any other plausible measure of performance, it would be useful as a robustness check. Establishing the link between tax revenues and government performance is important for the theoretical backbone of the author's claims, since there are many reasons why we might expect that tax revenue does not positively relate to government performance in authoritarian regimes.
 
 ```{r setup, include=FALSE}
 
@@ -276,9 +282,6 @@ table3_tex <- capture.output(stargazer(model1, model2, model3, model4,
                                        ))
 rm(list=c('model1', 'model2', 'model3', 'model4', 'table3_data'))
 ```
-
-# Part 2
-Placeholder text
 
 # Part 3
 The replication files included are two .csv files, one .R script file and one (fairly sparse) "read.me.txt"[sic]. At the very least, the most important file missing is a codebook for the 43 variables - whilst some variables were self-explanatory and others can be inferred by reading the paper, many are unclear (this made part 2 harder to consider). 
